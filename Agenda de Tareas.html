@@ -1,0 +1,1060 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Agenda de Tareas</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: una columna de 880px. Resumen de prioridades arriba, cinco pestañas (Prioridades, Calendario, Horario, Notas, Examen al 100%), formulario de captura solo para el administrador y la vista activa debajo. Paleta: crema de fondo, rojo vino como acento. */
+:root{
+  --bg:#F5ECDA;--surface:#FFF9EE;--surface-2:#EBDFC8;--fg:#2B1318;--muted:#6F5A58;--line:#DCCDB3;
+  --accent:#7B1E34;--accent-fg:#FFF6E8;--accent-soft:#EFD6D4;
+  --late:#B3261E;--late-soft:#F8DAD3;--today:#8A5A00;--today-soft:#F6E2B3;--soon:#2F6B6F;--soon-soft:#D5E7E4;
+  --font-d:'Space Grotesk',system-ui,sans-serif;--font-b:'Inter',system-ui,sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#1D0F13;--surface:#2A161C;--surface-2:#38202A;--fg:#F4E9D6;--muted:#BFA79F;--line:#4A2E37;
+  --accent:#E3919F;--accent-fg:#2A0F16;--accent-soft:#4A2330;
+  --late:#FF9A8A;--late-soft:#4A211C;--today:#F2C265;--today-soft:#43320F;--soon:#8CCFC9;--soon-soft:#1C3D3C;
+  color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#1D0F13;--surface:#2A161C;--surface-2:#38202A;--fg:#F4E9D6;--muted:#BFA79F;--line:#4A2E37;
+  --accent:#E3919F;--accent-fg:#2A0F16;--accent-soft:#4A2330;
+  --late:#FF9A8A;--late-soft:#4A211C;--today:#F2C265;--today-soft:#43320F;--soon:#8CCFC9;--soon-soft:#1C3D3C;
+  color-scheme:dark}
+
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 var(--font-b);
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 56px}
+.app{max-width:880px;margin:0 auto;display:grid;gap:16px}
+h1,h2,h3{font-family:var(--font-d);margin:0;text-wrap:balance}
+h1{font-size:28px;line-height:1.15;letter-spacing:-.01em}
+h2{font-size:20px}
+.sub{margin:4px 0 0;color:var(--muted)}
+button,input,textarea,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.adm{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.badge{font-size:12px;font-weight:600;padding:3px 10px;border-radius:99px;background:var(--surface-2);color:var(--muted)}
+
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.tile{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:grid;gap:2px;min-width:0}
+.tile .n{font:700 30px/1 var(--font-d);font-variant-numeric:tabular-nums}
+.tile .l{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.tile.late.on{background:var(--late-soft);border-color:transparent;color:var(--late)}
+.tile.late.on .l{color:inherit}
+.tile.today.on{background:var(--today-soft);border-color:transparent;color:var(--today)}
+.tile.today.on .l{color:inherit}
+.tile.soon.on{background:var(--soon-soft);border-color:transparent;color:var(--soon)}
+.tile.soon.on .l{color:inherit}
+
+.tabs{display:flex;gap:4px;background:var(--surface-2);padding:4px;border-radius:12px;overflow-x:auto}
+.tabs button{flex:1 0 auto;white-space:nowrap;padding:8px 12px;border:0;border-radius:9px;background:transparent;color:var(--muted);font-weight:600;cursor:pointer}
+.tabs button[aria-current="page"]{background:var(--surface);color:var(--fg);box-shadow:0 1px 2px rgba(0,0,0,.14)}
+
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px}
+.form .row{display:flex;gap:10px;flex-wrap:wrap}
+.fld{display:grid;gap:4px;min-width:0;flex:0 1 170px}
+.fld.grow{flex:1 1 240px}
+.fld span{font-size:12px;font-weight:600;color:var(--muted)}
+input,textarea,select{width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);min-width:0}
+textarea{resize:vertical;min-height:90px}
+.actions{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.btn{padding:9px 14px;border-radius:8px;border:1px solid var(--line);background:var(--surface);font-weight:600;cursor:pointer}
+.btn.primary{background:var(--accent);color:var(--accent-fg);border-color:transparent}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+label.btn{display:inline-block}
+.muted-s{font-size:13px;color:var(--muted);margin:0}
+
+.group{display:grid;gap:8px}
+.group+.group{margin-top:10px}
+.ghead{display:flex;align-items:center;gap:8px;font-size:15px}
+.ghead .gc{font:600 12px var(--font-b);padding:1px 8px;border-radius:99px;background:var(--surface-2);color:var(--muted)}
+.ghead.late{color:var(--late)}.ghead.late .gc{background:var(--late-soft);color:var(--late)}
+.ghead.today{color:var(--today)}.ghead.today .gc{background:var(--today-soft);color:var(--today)}
+.ghead.soon{color:var(--soon)}.ghead.soon .gc{background:var(--soon-soft);color:var(--soon)}
+ul.list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.task{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:start;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.task.ro{grid-template-columns:auto minmax(0,1fr)}
+.check{width:26px;height:26px;border-radius:50%;border:2px solid var(--line);background:transparent;color:var(--accent-fg);display:grid;place-items:center;cursor:pointer;padding:0;margin-top:1px}
+.check:disabled{cursor:default}
+.check svg{opacity:0}
+.check[aria-pressed="true"]{background:var(--accent);border-color:var(--accent)}
+.check[aria-pressed="true"] svg{opacity:1}
+.ttitle{font-weight:600;overflow-wrap:anywhere}
+.task.done .ttitle{text-decoration:line-through;color:var(--muted);font-weight:500}
+.tmeta{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;font-size:13px;color:var(--muted);margin-top:2px}
+.chip{display:inline-block;padding:1px 8px;border-radius:99px;font-size:12px;font-weight:600;background:var(--surface-2);color:var(--muted)}
+.chip.late{background:var(--late-soft);color:var(--late)}
+.chip.today{background:var(--today-soft);color:var(--today)}
+.chip.soon{background:var(--soon-soft);color:var(--soon)}
+.chip.mat{background:var(--accent-soft);color:var(--accent)}
+.tactions{display:flex;gap:2px;flex-wrap:wrap;justify-content:flex-end}
+.lnk{background:none;border:0;color:var(--muted);padding:6px 8px;border-radius:6px;font-size:13px;font-weight:600;cursor:pointer}
+.lnk:hover{background:var(--surface-2);color:var(--fg)}
+.lnk.confirm{background:var(--late-soft);color:var(--late)}
+.empty{border:1px dashed var(--line);border-radius:12px;padding:24px 18px;text-align:center;color:var(--muted)}
+details.done-box{margin-top:14px}
+details.done-box summary{cursor:pointer;font-weight:600;color:var(--muted);padding:6px 0}
+details.done-box ul{margin-top:8px}
+
+.calhead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;flex-wrap:wrap}
+.calhead h2{text-transform:capitalize}
+.calnav{display:flex;gap:6px}
+.cal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.wd{text-align:center;font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);padding:2px 0}
+.day{min-height:60px;border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:6px;display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;cursor:pointer;min-width:0}
+.day.other{opacity:.45}
+.day .dn{font-weight:600;font-variant-numeric:tabular-nums;line-height:1.3}
+.day.today .dn{background:var(--accent);color:var(--accent-fg);border-radius:99px;padding:0 7px}
+.day[aria-pressed="true"]{outline:2px solid var(--accent);outline-offset:-2px}
+.cnt{font-size:12px;font-weight:600;padding:0 7px;border-radius:99px;background:var(--accent-soft);color:var(--accent)}
+.cnt.late{background:var(--late-soft);color:var(--late)}
+.cnt.today{background:var(--today-soft);color:var(--today)}
+.dot{width:6px;height:6px;border-radius:50%;background:var(--line);margin:0 0 4px 2px}
+.daypanel{margin-top:16px;display:grid;gap:8px}
+.daypanel h3{font-size:16px}
+
+.hgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-top:14px}
+.hday{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px;display:grid;gap:8px;align-content:start;min-width:0}
+.hday.today{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.hday h3{font-size:15px;display:flex;justify-content:space-between;align-items:center;gap:6px}
+.blk{background:var(--bg);border-radius:8px;padding:8px 10px;display:grid;gap:3px;min-width:0}
+.blk.now{background:var(--accent-soft)}
+.blk .hr{font-size:12px;font-weight:600;color:var(--muted);font-variant-numeric:tabular-nums}
+.blk.now .hr{color:var(--accent)}
+.blk .mt{font-weight:600;overflow-wrap:anywhere}
+.blk .au{font-size:13px;color:var(--muted);overflow-wrap:anywhere}
+
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.fchip{border-radius:99px;border:1px solid var(--line);background:var(--surface);padding:5px 12px;font-size:13px;font-weight:600;cursor:pointer;color:var(--muted)}
+.fchip[aria-pressed="true"]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.notes{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px;margin-top:14px}
+.note{display:grid;gap:6px;align-content:start;min-width:0}
+.note h3{font-size:16px;overflow-wrap:anywhere}
+.note p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.note .nfoot{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:12px;color:var(--muted);flex-wrap:wrap}
+
+.modes{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.mode{text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px;cursor:pointer;display:grid;gap:2px}
+.mode b{font-family:var(--font-d);font-size:16px}
+.mode span{font-size:13px;color:var(--muted)}
+.mode[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg);border-color:transparent}
+.mode[aria-pressed="true"] span{color:inherit;opacity:.85}
+.panel{display:grid;gap:12px}
+.fcard{width:100%;min-height:170px;display:grid;place-items:center;text-align:center;padding:22px;border:0;border-radius:14px;background:var(--surface-2);font:500 19px/1.35 var(--font-d);color:var(--fg);cursor:pointer;overflow-wrap:anywhere}
+.fcard.back{background:var(--accent-soft);color:var(--fg)}
+.prog{display:flex;justify-content:space-between;gap:8px;font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums;flex-wrap:wrap}
+.bar{height:6px;border-radius:99px;background:var(--surface-2);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--accent)}
+.qopt{display:block;width:100%;text-align:left;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);cursor:pointer;margin-top:8px;overflow-wrap:anywhere}
+.qopt:disabled{cursor:default}
+.qopt.ok{background:var(--soon-soft);border-color:var(--soon);color:var(--soon)}
+.qopt.bad{background:var(--late-soft);border-color:var(--late);color:var(--late)}
+.memgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px}
+.tile-m{min-height:84px;border-radius:10px;border:1px solid transparent;background:var(--accent);color:var(--accent-fg);cursor:pointer;padding:6px;font-size:13px;overflow:hidden;overflow-wrap:anywhere;font-weight:600}
+.tile-m.open{background:var(--surface);color:var(--fg);border-color:var(--line)}
+.tile-m.done{background:var(--soon-soft);color:var(--soon);cursor:default}
+.chat{display:grid;gap:8px;max-height:420px;overflow:auto;padding:2px}
+.bub{padding:9px 12px;border-radius:12px;white-space:pre-wrap;overflow-wrap:anywhere;max-width:92%}
+.bub.u{background:var(--accent);color:var(--accent-fg);justify-self:end}
+.bub.a{background:var(--surface-2);justify-self:start}
+.chatin{display:flex;gap:8px}
+.out{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--bg);border-radius:10px;padding:12px}
+
+.status{text-align:center;font-size:12px;color:var(--muted)}
+#toast{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:10px 16px;border-radius:10px;font-weight:600;max-width:calc(100vw - 32px);z-index:20}
+
+@media (max-width:560px){
+  .tiles{grid-template-columns:repeat(2,1fr)}
+  .fld,.fld.grow{flex:1 1 100%}
+  .day{min-height:50px;padding:4px}
+  .task{grid-template-columns:auto minmax(0,1fr)}
+  .tactions{grid-column:2;justify-content:flex-start;margin-left:-8px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
+</style>
+
+<div class="app">
+  <header class="top">
+    <div>
+      <h1>Agenda de Tareas</h1>
+      <p class="sub" id="hoy"></p>
+    </div>
+    <div class="adm">
+      <span class="badge" id="roBadge" hidden>Solo lectura</span>
+      <button type="button" class="btn" id="adminBtn" data-act="admin-toggle" aria-pressed="true" hidden>Modo administrador: activado</button>
+    </div>
+  </header>
+
+  <section class="tiles" id="tiles" aria-label="Resumen de prioridades"></section>
+
+  <nav class="tabs" id="tabs" aria-label="Secciones">
+    <button type="button" data-act="tab" data-tab="prioridades">Prioridades</button>
+    <button type="button" data-act="tab" data-tab="calendario">Calendario</button>
+    <button type="button" data-act="tab" data-tab="horario">Horario</button>
+    <button type="button" data-act="tab" data-tab="notas">Notas</button>
+    <button type="button" data-act="tab" data-tab="estudio">Examen al 100%</button>
+  </nav>
+
+  <form id="taskForm" class="card form" autocomplete="off">
+    <div class="row">
+      <label class="fld grow"><span>Tarea</span><input id="f-titulo" required maxlength="140" placeholder="Ej: Ejercicios de álgebra, página 42"></label>
+      <label class="fld"><span>Materia</span><input id="f-materia" list="dl-materias" maxlength="40" placeholder="Matemática"></label>
+      <label class="fld"><span>Fecha de entrega</span><input id="f-fecha" type="date" required></label>
+    </div>
+    <div class="actions">
+      <button class="btn primary" id="f-submit" type="submit">Agregar tarea</button>
+      <button class="btn" type="button" id="f-cancel" data-act="cancel-edit" hidden>Cancelar</button>
+    </div>
+    <datalist id="dl-materias"></datalist>
+  </form>
+
+  <section id="view-prioridades" aria-label="Prioridades"></section>
+  <section id="view-calendario" aria-label="Calendario" hidden></section>
+
+  <section id="view-horario" aria-label="Horario" hidden>
+    <form id="hForm" class="card form" autocomplete="off">
+      <div class="row">
+        <label class="fld"><span>Día</span><select id="h-dia">
+          <option value="0">Lunes</option><option value="1">Martes</option><option value="2">Miércoles</option><option value="3">Jueves</option><option value="4">Viernes</option><option value="5">Sábado</option><option value="6">Domingo</option>
+        </select></label>
+        <label class="fld"><span>Desde</span><input id="h-inicio" type="time" required></label>
+        <label class="fld"><span>Hasta</span><input id="h-fin" type="time" required></label>
+        <label class="fld grow"><span>Materia</span><input id="h-materia" list="dl-materias" required maxlength="40" placeholder="Matemática"></label>
+        <label class="fld"><span>Aula o profesor</span><input id="h-aula" maxlength="40" placeholder="Aula 3"></label>
+      </div>
+      <div class="actions">
+        <button class="btn primary" id="h-submit" type="submit">Agregar clase</button>
+        <button class="btn" type="button" id="h-cancel" data-act="cancel-hedit" hidden>Cancelar</button>
+      </div>
+    </form>
+    <div id="hGrid"></div>
+  </section>
+
+  <section id="view-notas" aria-label="Notas" hidden>
+    <form id="noteForm" class="card form" autocomplete="off">
+      <div class="row">
+        <label class="fld"><span>Apartado</span><input id="n-apartado" list="dl-apartados" maxlength="30" placeholder="Clase, Ideas, Exámenes"></label>
+        <label class="fld grow"><span>Título</span><input id="n-titulo" required maxlength="100" placeholder="Ej: Fechas del examen de Historia"></label>
+      </div>
+      <label class="fld" style="margin-top:10px;flex:none"><span>Nota</span><textarea id="n-texto" maxlength="6000" placeholder="Escribe lo que quieras recordar"></textarea></label>
+      <div class="actions" style="align-items:center">
+        <button class="btn primary" id="n-submit" type="submit">Guardar nota</button>
+        <button class="btn" type="button" id="n-cancel" data-act="cancel-nedit" hidden>Cancelar</button>
+        <label class="btn" id="n-photo" hidden>Leer foto del cuaderno<input id="n-foto" type="file" accept="image/*" hidden></label>
+        <span class="muted-s" id="n-foto-st"></span>
+      </div>
+      <datalist id="dl-apartados"></datalist>
+    </form>
+    <div id="notasBody" style="margin-top:14px"></div>
+  </section>
+
+  <section id="view-estudio" aria-label="Examen al 100%" hidden></section>
+
+  <p class="status" id="status" role="status"></p>
+</div>
+<div id="toast" role="status" hidden></div>
+
+<script>
+(function(){
+  var $ = function(s){ return document.querySelector(s); };
+  var ESC = {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"};
+  function esc(s){ return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){ return ESC[c]; }); }
+  function shuf(a){ a = a.slice(); for (var i = a.length - 1; i > 0; i--){ var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+  function clip(t){ return String(t || "").slice(0, 12000); }
+
+  /* ---------- Fechas ---------- */
+  function pad(n){ return String(n).padStart(2, "0"); }
+  function iso(d){ return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
+  function parse(s){ var p = s.split("-").map(Number); return new Date(p[0], p[1] - 1, p[2], 12); }
+  function todayISO(){ return iso(new Date()); }
+  function diff(s){ return Math.round((parse(s) - parse(todayISO())) / 86400000); }
+  var fShort = new Intl.DateTimeFormat("es", { weekday: "short", day: "numeric", month: "short" });
+  var fLong = new Intl.DateTimeFormat("es", { weekday: "long", day: "numeric", month: "long" });
+  var fMonth = new Intl.DateTimeFormat("es", { month: "long", year: "numeric" });
+  function cap(s){ return s.charAt(0).toUpperCase() + s.slice(1); }
+  function shortDate(s){ return fShort.format(parse(s)).replace(",", ""); }
+  var WD = ["lun", "mar", "mié", "jue", "vie", "sáb", "dom"];
+  var DIAS = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"];
+  function dayIdx(d){ return (d.getDay() + 6) % 7; }
+  function mins(s){ var p = String(s || "0:0").split(":"); return Number(p[0]) * 60 + Number(p[1]); }
+
+  function dueInfo(f){
+    var d = diff(f);
+    if (d < 0) return { t: "Venció hace " + (-d) + (d === -1 ? " día" : " días"), c: "late" };
+    if (d === 0) return { t: "Hoy", c: "today" };
+    if (d === 1) return { t: "Mañana", c: "soon" };
+    if (d <= 7) return { t: "En " + d + " días", c: "soon" };
+    return { t: "", c: "" };
+  }
+
+  /* ---------- Estado y almacenamiento ---------- */
+  var COLS = ["tareas", "notas", "horario", "mazos"];
+  var VIEWS = ["prioridades", "calendario", "horario", "notas", "estudio"];
+  var state = { tareas: [], notas: [], horario: [], mazos: [] };
+  var view = "prioridades", editingT = null, editingN = null, editingH = null, editingZ = null, confirmDel = null, nFilter = "Todas";
+  var now = new Date();
+  var cal = { y: now.getFullYear(), m: now.getMonth() };
+  var sel = todayISO();
+  var db = null, loading = true, status = "Cargando tus tareas…";
+  var mem = { tareas: {}, notas: {}, horario: {}, mazos: {} };
+  var LS = "agenda-tareas-v1";
+  var canAdmin = true, adminOn = true;
+  var sampleFn = null, imgOK = false;
+
+  function admin(){ return canAdmin && adminOn; }
+  function lsLoad(){ try { var v = JSON.parse(localStorage.getItem(LS)); if (v) COLS.forEach(function(c){ if (v[c]) mem[c] = v[c]; }); } catch (e) {} }
+  function lsSave(){ try { localStorage.setItem(LS, JSON.stringify(mem)); } catch (e) {} }
+  function syncLocal(){
+    COLS.forEach(function(c){
+      state[c] = Object.keys(mem[c]).map(function(id){ return Object.assign({ id: id }, mem[c][id]); });
+    });
+    renderAll();
+  }
+  function newId(col){
+    if (db) return db.collection(col).doc().id;
+    return "x" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  }
+  function fail(){ toast("No se pudo guardar. Solo el administrador puede editar la agenda."); }
+  async function put(col, id, data){
+    try {
+      if (db) await db.collection(col).doc(id).set(data);
+      else { mem[col][id] = data; lsSave(); syncLocal(); }
+    } catch (e) { fail(); }
+  }
+  async function patch(col, id, data){
+    try {
+      if (db) await db.collection(col).doc(id).update(data);
+      else { mem[col][id] = Object.assign({}, mem[col][id], data); lsSave(); syncLocal(); }
+    } catch (e) { fail(); }
+  }
+  async function remove(col, id){
+    try {
+      if (db) await db.collection(col).doc(id).delete();
+      else { delete mem[col][id]; lsSave(); syncLocal(); }
+    } catch (e) { fail(); }
+  }
+  function strip(o){ var c = Object.assign({}, o); delete c.id; return c; }
+  function find(col, id){ return state[col].filter(function(x){ return x.id === id; })[0]; }
+
+  var toastTimer = null;
+  function toast(msg){
+    var t = $("#toast"); t.textContent = msg; t.hidden = false;
+    clearTimeout(toastTimer); toastTimer = setTimeout(function(){ t.hidden = true; }, 3600);
+  }
+
+  /* ---------- Render: base ---------- */
+  function byFecha(a, b){ return a.fecha < b.fecha ? -1 : a.fecha > b.fecha ? 1 : (a.creada || 0) - (b.creada || 0); }
+
+  function renderHead(){
+    $("#hoy").textContent = cap(fLong.format(new Date()));
+    $("#status").textContent = status;
+    $("#roBadge").hidden = canAdmin;
+    var b = $("#adminBtn");
+    b.hidden = !canAdmin;
+    b.setAttribute("aria-pressed", adminOn ? "true" : "false");
+    b.textContent = "Modo administrador: " + (adminOn ? "activado" : "desactivado");
+    b.className = "btn" + (adminOn ? " primary" : "");
+  }
+
+  function renderTiles(){
+    var pend = state.tareas.filter(function(t){ return !t.hecha; });
+    var late = 0, hoy = 0, sem = 0;
+    pend.forEach(function(t){ var d = diff(t.fecha); if (d < 0) late++; else if (d === 0) hoy++; else if (d <= 7) sem++; });
+    var items = [
+      ["late", late, "Vencidas", late > 0],
+      ["today", hoy, "Para hoy", hoy > 0],
+      ["soon", sem, "Próximos 7 días", sem > 0],
+      ["", pend.length, "Pendientes", false]
+    ];
+    $("#tiles").innerHTML = items.map(function(i){
+      return '<div class="tile ' + i[0] + (i[3] ? " on" : "") + '"><span class="n">' + i[1] + '</span><span class="l">' + i[2] + "</span></div>";
+    }).join("");
+  }
+
+  function taskItem(t){
+    var ad = admin();
+    var di = t.hecha ? { t: "", c: "" } : dueInfo(t.fecha);
+    var meta = "";
+    if (t.materia) meta += '<span class="chip mat">' + esc(t.materia) + "</span>";
+    if (di.t) meta += '<span class="chip ' + di.c + '">' + di.t + "</span>";
+    meta += "<span>" + shortDate(t.fecha) + "</span>";
+    var delLabel = confirmDel === t.id ? "¿Borrar?" : "Borrar";
+    return '<li class="task' + (t.hecha ? " done" : "") + (ad ? "" : " ro") + '" data-id="' + esc(t.id) + '">' +
+      '<button type="button" class="check" data-act="toggle"' + (ad ? "" : " disabled") + ' aria-pressed="' + (t.hecha ? "true" : "false") + '" aria-label="' + (t.hecha ? "Hecha" : "Pendiente") + '">' +
+      '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M3 8.5l3.2 3L13 4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>' +
+      '<div><div class="ttitle">' + esc(t.titulo) + '</div><div class="tmeta">' + meta + "</div></div>" +
+      (ad ? '<div class="tactions"><button type="button" class="lnk" data-act="edit">Editar</button>' +
+      '<button type="button" class="lnk' + (confirmDel === t.id ? " confirm" : "") + '" data-act="del">' + delLabel + "</button></div>" : "") + "</li>";
+  }
+
+  function renderPrior(){
+    var el = $("#view-prioridades");
+    if (loading && !state.tareas.length){ el.innerHTML = '<div class="empty">Cargando tus tareas…</div>'; return; }
+    var pend = state.tareas.filter(function(t){ return !t.hecha; }).sort(byFecha);
+    var done = state.tareas.filter(function(t){ return t.hecha; }).sort(function(a, b){ return byFecha(b, a); });
+    var groups = [
+      ["Vencidas", "late", function(d){ return d < 0; }],
+      ["Hoy", "today", function(d){ return d === 0; }],
+      ["Mañana", "soon", function(d){ return d === 1; }],
+      ["Esta semana", "", function(d){ return d >= 2 && d <= 7; }],
+      ["Más adelante", "", function(d){ return d > 7; }]
+    ];
+    var html = "";
+    groups.forEach(function(g){
+      var list = pend.filter(function(t){ return g[2](diff(t.fecha)); });
+      if (!list.length) return;
+      html += '<div class="group"><h2 class="ghead ' + g[1] + '" style="font-size:15px">' + g[0] + '<span class="gc">' + list.length + '</span></h2><ul class="list">' + list.map(taskItem).join("") + "</ul></div>";
+    });
+    if (!pend.length) html += '<div class="empty">No hay tareas pendientes.' + (admin() ? " Agrega las de clase con el formulario de arriba." : "") + "</div>";
+    if (done.length){
+      html += '<details class="done-box"><summary>Completadas (' + done.length + ')</summary><ul class="list">' + done.map(taskItem).join("") + "</ul>" +
+        (admin() ? '<div class="actions"><button type="button" class="btn" data-act="clear-done">' + (confirmDel === "done" ? "¿Borrar todas las completadas?" : "Borrar completadas") + "</button></div>" : "") + "</details>";
+    }
+    var open = el.querySelector("details.done-box");
+    var wasOpen = open && open.open;
+    el.innerHTML = html;
+    if (wasOpen){ var n = el.querySelector("details.done-box"); if (n) n.open = true; }
+  }
+
+  function renderCal(){
+    var el = $("#view-calendario");
+    var byDate = {};
+    state.tareas.forEach(function(t){ (byDate[t.fecha] = byDate[t.fecha] || []).push(t); });
+    var first = new Date(cal.y, cal.m, 1, 12);
+    var offset = (first.getDay() + 6) % 7;
+    var dim = new Date(cal.y, cal.m + 1, 0).getDate();
+    var total = Math.ceil((offset + dim) / 7) * 7;
+    var tIso = todayISO();
+    var cells = "";
+    for (var i = 0; i < total; i++){
+      var d = new Date(cal.y, cal.m, 1 - offset + i, 12);
+      var k = iso(d);
+      var list = byDate[k] || [];
+      var pend = list.filter(function(t){ return !t.hecha; }).length;
+      var badge = "";
+      if (pend){ var dd = diff(k); badge = '<span class="cnt ' + (dd < 0 ? "late" : dd === 0 ? "today" : "") + '">' + pend + "</span>"; }
+      else if (list.length) badge = '<span class="dot" title="Todo hecho"></span>';
+      cells += '<button type="button" class="day' + (d.getMonth() !== cal.m ? " other" : "") + (k === tIso ? " today" : "") + '" data-act="pickday" data-date="' + k + '" aria-pressed="' + (k === sel ? "true" : "false") + '" aria-label="' + esc(fLong.format(d)) + (pend ? ", " + pend + " pendientes" : "") + '">' +
+        '<span class="dn">' + d.getDate() + "</span>" + badge + "</button>";
+    }
+    var dayTasks = (byDate[sel] || []).slice().sort(function(a, b){ return (a.hecha ? 1 : 0) - (b.hecha ? 1 : 0) || (a.creada || 0) - (b.creada || 0); });
+    el.innerHTML =
+      '<div class="calhead"><h2>' + esc(fMonth.format(first)) + '</h2><div class="calnav">' +
+      '<button type="button" class="btn" data-act="calprev" aria-label="Mes anterior">←</button>' +
+      '<button type="button" class="btn" data-act="caltoday">Hoy</button>' +
+      '<button type="button" class="btn" data-act="calnext" aria-label="Mes siguiente">→</button></div></div>' +
+      '<div class="cal-grid">' + WD.map(function(w){ return '<div class="wd">' + w + "</div>"; }).join("") + cells + "</div>" +
+      '<div class="daypanel"><h3>' + esc(cap(fLong.format(parse(sel)))) + "</h3>" +
+      (dayTasks.length ? '<ul class="list">' + dayTasks.map(taskItem).join("") + "</ul>" : '<div class="empty">Sin tareas este día.' + (admin() ? " Usa el formulario de arriba para agregar una." : "") + "</div>") + "</div>";
+  }
+
+  /* ---------- Render: horario ---------- */
+  function renderHorario(){
+    var el = $("#hGrid");
+    if (!state.horario.length){
+      el.innerHTML = '<div class="empty" style="margin-top:14px">Todavía no hay clases en el horario.' + (admin() ? " Agrega la primera con el formulario de arriba." : "") + "</div>";
+      return;
+    }
+    var n = new Date(), tIdx = dayIdx(n), nowM = n.getHours() * 60 + n.getMinutes();
+    var days = [0, 1, 2, 3, 4];
+    if (state.horario.some(function(h){ return h.dia === 5; })) days.push(5);
+    if (state.horario.some(function(h){ return h.dia === 6; })) days.push(6);
+    var ad = admin();
+    el.innerHTML = '<div class="hgrid">' + days.map(function(d){
+      var list = state.horario.filter(function(h){ return h.dia === d; }).sort(function(a, b){ return mins(a.inicio) - mins(b.inicio); });
+      var blocks = list.map(function(h){
+        var isNow = d === tIdx && nowM >= mins(h.inicio) && nowM < mins(h.fin);
+        return '<div class="blk' + (isNow ? " now" : "") + '" data-id="' + esc(h.id) + '"><span class="hr">' + esc(h.inicio) + " – " + esc(h.fin) + (isNow ? " · Ahora" : "") + "</span>" +
+          '<span class="mt">' + esc(h.materia) + "</span>" + (h.aula ? '<span class="au">' + esc(h.aula) + "</span>" : "") +
+          (ad ? '<span><button type="button" class="lnk" data-act="hedit">Editar</button><button type="button" class="lnk' + (confirmDel === h.id ? " confirm" : "") + '" data-act="hdel">' + (confirmDel === h.id ? "¿Borrar?" : "Borrar") + "</button></span>" : "") + "</div>";
+      }).join("");
+      return '<div class="hday' + (d === tIdx ? " today" : "") + '"><h3>' + DIAS[d] + (d === tIdx ? '<span class="chip mat">Hoy</span>' : "") + "</h3>" + (blocks || '<p class="muted-s">Sin clases</p>') + "</div>";
+    }).join("") + "</div>";
+  }
+
+  /* ---------- Render: notas ---------- */
+  function renderNotas(){
+    var ad = admin();
+    var aps = Array.from(new Set(state.notas.map(function(n){ return n.apartado || "General"; }))).sort(function(a, b){ return a.localeCompare(b, "es"); });
+    if (nFilter !== "Todas" && aps.indexOf(nFilter) < 0) nFilter = "Todas";
+    $("#dl-apartados").innerHTML = aps.map(function(a){ return '<option value="' + esc(a) + '">'; }).join("");
+    var list = state.notas.filter(function(n){ return nFilter === "Todas" || (n.apartado || "General") === nFilter; })
+      .sort(function(a, b){ return (b.actualizada || 0) - (a.actualizada || 0); });
+    var chips = '<div class="chips"><button type="button" class="fchip" data-act="nfilter" data-ap="Todas" aria-pressed="' + (nFilter === "Todas") + '">Todas (' + state.notas.length + ")</button>" +
+      aps.map(function(a){
+        var c = state.notas.filter(function(n){ return (n.apartado || "General") === a; }).length;
+        return '<button type="button" class="fchip" data-act="nfilter" data-ap="' + esc(a) + '" aria-pressed="' + (nFilter === a) + '">' + esc(a) + " (" + c + ")</button>";
+      }).join("") + "</div>";
+    var body;
+    if (!list.length) body = '<div class="empty">Todavía no hay notas aquí.' + (ad ? " Crea un apartado escribiendo su nombre arriba y guarda tu primera nota." : "") + "</div>";
+    else body = '<div class="notes">' + list.map(function(n){
+      var when = n.actualizada ? new Date(n.actualizada).toLocaleDateString("es", { day: "numeric", month: "short" }) : "";
+      return '<article class="card note" data-id="' + esc(n.id) + '"><div><span class="chip mat">' + esc(n.apartado || "General") + "</span></div>" +
+        "<h3>" + esc(n.titulo) + "</h3>" + (n.texto ? "<p>" + esc(n.texto) + "</p>" : "") +
+        '<div class="nfoot"><span>' + when + "</span>" + (ad ? '<span><button type="button" class="lnk" data-act="nedit">Editar</button>' +
+        '<button type="button" class="lnk' + (confirmDel === n.id ? " confirm" : "") + '" data-act="ndel">' + (confirmDel === n.id ? "¿Borrar?" : "Borrar") + "</button></span>" : "") + "</div></article>";
+    }).join("") + "</div>";
+    $("#notasBody").innerHTML = chips + body;
+  }
+
+  /* ---------- Examen al 100% ---------- */
+  var study = { src: "t", text: "", mode: "", gen: {}, fc: null, quiz: null, mem: null, chat: [], out: "", busy: "", ctl: null, form: { nombre: "", materia: "", texto: "" }, mzOpen: false };
+
+  function parseCards(text){
+    return String(text || "").split("\n").map(function(l){
+      var i = l.indexOf("::");
+      if (i < 0) return null;
+      var q = l.slice(0, i).trim(), a = l.slice(i + 2).trim();
+      return q && a ? { q: q, a: a } : null;
+    }).filter(Boolean);
+  }
+  function cardsText(cards){ return (cards || []).map(function(c){ return c.q + " :: " + c.a; }).join("\n"); }
+
+  function material(){
+    var v = study.src;
+    if (v.indexOf("m:") === 0){
+      var z = find("mazos", v.slice(2));
+      if (z) return { k: v, titulo: z.nombre, cards: z.tarjetas || [], texto: cardsText(z.tarjetas), mazo: z };
+    }
+    if (v.indexOf("n:") === 0){
+      var n = find("notas", v.slice(2));
+      if (n){ var tx = n.titulo + "\n" + (n.texto || ""); return { k: v, titulo: n.titulo, cards: study.gen[v] || parseCards(n.texto), texto: tx }; }
+    }
+    study.src = "t";
+    return { k: "t", titulo: "Texto propio", cards: study.gen.t || parseCards(study.text), texto: study.text };
+  }
+
+  function aiErr(e){
+    var c = e && e.code;
+    var map = {
+      not_granted: "No diste permiso para usar la IA en esta página.",
+      rate_limited: "Se alcanzó el límite de uso de la IA. Intenta más tarde.",
+      prompt_too_large: "El material es demasiado largo. Usa una nota más corta.",
+      refused: "La IA no pudo responder con ese material.",
+      invalid_json: "La IA no devolvió el formato esperado. Intenta otra vez.",
+      sampling_disabled: "La IA no está disponible en esta cuenta.",
+      session_expired: "Vuelve a iniciar sesión para usar la IA.",
+      image_rejected: "No se pudo leer esa imagen. Prueba con otra foto.",
+      images_unavailable: "Aquí no se pueden leer fotos."
+    };
+    return map[c] || "La IA tuvo un problema. Intenta otra vez.";
+  }
+
+  function noCards(m){
+    return '<div class="empty">Este material todavía no tiene tarjetas. Si pegaste texto, escribe una por línea así: pregunta :: respuesta.' +
+      (sampleFn ? '<div class="actions" style="justify-content:center"><button type="button" class="btn primary" data-act="s-gen"' + (m.texto.trim() && !study.busy ? "" : " disabled") + ">" + (study.busy === "cards" ? "Creando tarjetas…" : "Crear tarjetas con IA") + "</button></div>" : "") + "</div>";
+  }
+
+  function panelFc(m){
+    if (!m.cards.length) return noCards(m);
+    var f = study.fc;
+    if (!f) return "<p>" + m.cards.length + ' tarjetas listas.</p><div class="actions" style="margin:0"><button type="button" class="btn primary" data-act="s-fc-start">Empezar</button></div>';
+    if (f.i >= f.order.length){
+      return '<h3>Terminaste la ronda</h3><p>Sabías ' + f.ok + " de " + f.order.length + ' tarjetas.</p><div class="actions" style="margin:0">' +
+        (f.again.length ? '<button type="button" class="btn primary" data-act="s-fc-redo">Repasar las ' + f.again.length + " que fallé</button>" : "") +
+        '<button type="button" class="btn" data-act="s-fc-start">Empezar de nuevo</button></div>';
+    }
+    var c = m.cards[f.order[f.i]];
+    if (!c){ study.fc = null; return panelFc(m); }
+    var pct = Math.round(f.i / f.order.length * 100);
+    return '<div class="prog"><span>Tarjeta ' + (f.i + 1) + " de " + f.order.length + "</span><span>Sabes: " + f.ok + '</span></div><div class="bar"><i style="width:' + pct + '%"></i></div>' +
+      '<button type="button" class="fcard' + (f.flip ? " back" : "") + '" data-act="s-fc-flip" aria-label="Voltear tarjeta">' + esc(f.flip ? c.a : c.q) + "</button>" +
+      (f.flip ? '<div class="actions" style="margin:0"><button type="button" class="btn primary" data-act="s-fc-know">Lo sé</button><button type="button" class="btn" data-act="s-fc-again">Repasar</button></div>' : '<p class="muted-s">Toca la tarjeta para ver la respuesta.</p>');
+  }
+
+  function quizFromCards(cards){
+    return shuf(cards).slice(0, 10).map(function(c){
+      var others = shuf(cards.filter(function(x){ return x !== c && x.a !== c.a; })).slice(0, 3).map(function(x){ return x.a; });
+      var opts = shuf([c.a].concat(others));
+      return { pregunta: c.q, opciones: opts, correcta: opts.indexOf(c.a), explicacion: "Respuesta: " + c.a };
+    });
+  }
+
+  function panelQz(m){
+    var q = study.quiz;
+    if (!q){
+      var b = "";
+      var distinct = new Set(m.cards.map(function(c){ return c.a; })).size;
+      if (m.cards.length >= 4 && distinct >= 4) b += '<button type="button" class="btn primary" data-act="s-qz-local">Quiz con las tarjetas</button>';
+      if (sampleFn) b += '<button type="button" class="btn' + (b ? "" : " primary") + '" data-act="s-qz-ai"' + (m.texto.trim() && !study.busy ? "" : " disabled") + ">" + (study.busy === "quiz" ? "Preparando preguntas…" : "Quiz con IA (8 preguntas)") + "</button>";
+      if (!b) return '<div class="empty">Para el quiz necesitas un mazo con al menos 4 tarjetas, o activar la IA con un texto.</div>';
+      return '<p class="muted-s">El quiz con IA crea preguntas nuevas a partir de tus apuntes.</p><div class="actions" style="margin:0">' + b + "</div>";
+    }
+    if (q.i >= q.qs.length){
+      return "<h3>Resultado: " + q.score + " de " + q.qs.length + '</h3><div class="bar"><i style="width:' + Math.round(q.score / q.qs.length * 100) + '%"></i></div><div class="actions" style="margin:0"><button type="button" class="btn primary" data-act="s-qz-restart">Hacer otro quiz</button></div>';
+    }
+    var cur = q.qs[q.i];
+    var opts = cur.opciones.map(function(o, k){
+      var cls = "qopt";
+      if (q.sel !== null){ if (k === cur.correcta) cls += " ok"; else if (k === q.sel) cls += " bad"; }
+      return '<button type="button" class="' + cls + '" data-act="s-qz-opt" data-k="' + k + '"' + (q.sel !== null ? " disabled" : "") + ">" + esc(o) + "</button>";
+    }).join("");
+    return '<div class="prog"><span>Pregunta ' + (q.i + 1) + " de " + q.qs.length + "</span><span>Aciertos: " + q.score + "</span></div><h3>" + esc(cur.pregunta) + "</h3><div>" + opts + "</div>" +
+      (q.sel !== null ? '<p class="muted-s">' + esc(cur.explicacion || "") + '</p><div class="actions" style="margin:0"><button type="button" class="btn primary" data-act="s-qz-next">' + (q.i + 1 >= q.qs.length ? "Ver resultado" : "Siguiente") + "</button></div>" : "");
+  }
+
+  function panelMem(m){
+    if (m.cards.length < 3) return m.cards.length ? '<div class="empty">Para el juego de parejas necesitas al menos 3 tarjetas.</div>' : noCards(m);
+    var g = study.mem;
+    if (!g) return '<p class="muted-s">Une cada pregunta con su respuesta. Usa hasta 6 tarjetas al azar.</p><div class="actions" style="margin:0"><button type="button" class="btn primary" data-act="s-mem-start">Empezar juego</button></div>';
+    var matched = g.tiles.filter(function(t){ return t.done; }).length / 2;
+    var html = '<div class="prog"><span>Movimientos: ' + g.moves + "</span><span>Parejas: " + matched + " de " + g.pairs + '</span></div><div class="memgrid">' +
+      g.tiles.map(function(t, i){
+        var show = t.open || t.done;
+        var txt = t.text.length > 80 ? t.text.slice(0, 77) + "…" : t.text;
+        return '<button type="button" class="tile-m' + (t.done ? " done" : t.open ? " open" : "") + '" data-act="s-mem-tile" data-i="' + i + '"' + (t.done ? " disabled" : "") + ' aria-label="' + (show ? esc(txt) : "Carta oculta") + '">' + (show ? esc(txt) : "?") + "</button>";
+      }).join("") + "</div>";
+    if (matched === g.pairs) html += "<h3>¡Lo lograste en " + g.moves + ' movimientos!</h3><div class="actions" style="margin:0"><button type="button" class="btn primary" data-act="s-mem-start">Jugar otra vez</button></div>';
+    return html;
+  }
+
+  function panelChat(m){
+    if (!sampleFn) return '<div class="empty">La IA no está disponible en esta vista.</div>';
+    if (!m.texto.trim()) return '<div class="empty">Elige una nota o un mazo, o pega texto arriba, para que el tutor tenga de qué hablar.</div>';
+    var busy = study.busy === "chat";
+    var bubbles = study.chat.map(function(c, i){
+      var live = busy && i === study.chat.length - 1;
+      return '<div class="bub ' + (c.role === "user" ? "u" : "a") + '"' + (live ? ' id="s-live"' : "") + ">" + esc(c.content || (live ? "Pensando…" : "")) + "</div>";
+    }).join("");
+    var quick = ["Hazme 5 preguntas", "Explícamelo fácil", "Ponme un mini examen"].map(function(q){
+      return '<button type="button" class="fchip" data-act="s-chat-quick" data-q="' + esc(q) + '"' + (busy ? " disabled" : "") + ">" + esc(q) + "</button>";
+    }).join("");
+    return (bubbles ? '<div class="chat" id="s-chatbox">' + bubbles + "</div>" : '<p class="muted-s">Pregúntale al tutor sobre «' + esc(m.titulo) + '». Responde usando tus apuntes.</p>') +
+      '<div class="chips" style="margin:0">' + quick + "</div>" +
+      '<div class="chatin"><input id="s-chat" placeholder="Escribe tu pregunta" maxlength="500"' + (busy ? " disabled" : "") + '>' +
+      (busy ? '<button type="button" class="btn" data-act="s-stop">Detener</button>' : '<button type="button" class="btn primary" data-act="s-chat-send">Enviar</button>') + "</div>" +
+      (study.chat.length && !busy ? '<div><button type="button" class="lnk" data-act="s-chat-clear">Borrar conversación</button></div>' : "");
+  }
+
+  function panelSum(m){
+    if (!sampleFn) return '<div class="empty">La IA no está disponible en esta vista.</div>';
+    if (!m.texto.trim()) return '<div class="empty">Elige una nota o un mazo, o pega texto arriba, para resumirlo.</div>';
+    var busy = study.busy === "sum";
+    return '<div class="actions" style="margin:0">' + (busy ? '<button type="button" class="btn" data-act="s-stop">Detener</button>' : '<button type="button" class="btn primary" data-act="s-sum">Resumir con IA</button>') + "</div>" +
+      (study.out || busy ? '<div class="out" id="s-out">' + esc(study.out || "Pensando…") + "</div>" : '<p class="muted-s">Obtén la idea central, los puntos clave y preguntas probables de examen.</p>');
+  }
+
+  function renderEstudio(force){
+    var el = $("#view-estudio");
+    var ae = document.activeElement;
+    if (!force && ae && el.contains(ae) && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)) return;
+    var m = material();
+    var opts = '<option value="t"' + (study.src === "t" ? " selected" : "") + ">Texto propio (pegar aquí)</option>" +
+      state.mazos.map(function(z){ var v = "m:" + z.id; return '<option value="' + esc(v) + '"' + (study.src === v ? " selected" : "") + ">Mazo · " + esc(z.nombre) + " (" + (z.tarjetas || []).length + ")</option>"; }).join("") +
+      state.notas.map(function(n){ var v = "n:" + n.id; return '<option value="' + esc(v) + '"' + (study.src === v ? " selected" : "") + ">Nota · " + esc(n.titulo) + "</option>"; }).join("");
+    var mz = "";
+    if (admin()){
+      var isMazo = study.src.indexOf("m:") === 0 && m.mazo;
+      mz = '<details class="done-box" id="s-mz"' + (study.mzOpen ? " open" : "") + "><summary>Crear o editar mazos (administrador)</summary>" +
+        '<div class="form"><div class="row"><label class="fld grow"><span>Nombre del mazo</span><input data-f="nombre" maxlength="60" value="' + esc(study.form.nombre) + '"></label>' +
+        '<label class="fld"><span>Materia</span><input data-f="materia" list="dl-materias" maxlength="40" value="' + esc(study.form.materia) + '"></label></div>' +
+        '<label class="fld" style="margin-top:10px;flex:none"><span>Tarjetas, una por línea: pregunta :: respuesta</span><textarea data-f="texto" placeholder="¿Capital de Francia? :: París">' + esc(study.form.texto) + "</textarea></label>" +
+        '<div class="actions"><button type="button" class="btn primary" data-act="s-mz-save">' + (editingZ ? "Guardar cambios del mazo" : "Guardar mazo") + "</button>" +
+        (editingZ ? '<button type="button" class="btn" data-act="s-mz-cancel">Cancelar</button>' : "") +
+        (isMazo && !editingZ ? '<button type="button" class="btn" data-act="s-mz-edit">Editar el mazo elegido</button><button type="button" class="btn" data-act="s-mz-del">' + (confirmDel === "mz:" + m.mazo.id ? "¿Borrar el mazo?" : "Borrar el mazo elegido") + "</button>" : "") +
+        (!isMazo && study.gen[m.k] && study.gen[m.k].length ? '<button type="button" class="btn" data-act="s-mz-fromgen">Guardar las tarjetas de la IA como mazo</button>' : "") +
+        "</div></div></details>";
+    }
+    var modes = [["fc", "Flashcards", "Voltea y repasa"], ["qz", "Quiz", "Opción múltiple"], ["mem", "Parejas", "Memorama de tarjetas"], ["chat", "Tutor IA", "Pregunta a tus apuntes"], ["sum", "Resumen IA", "Puntos clave y preguntas"]];
+    var panel = "";
+    if (!study.mode) panel = '<div class="empty">Elige un método de estudio para empezar.</div>';
+    else if (study.mode === "fc") panel = panelFc(m);
+    else if (study.mode === "qz") panel = panelQz(m);
+    else if (study.mode === "mem") panel = panelMem(m);
+    else if (study.mode === "chat") panel = panelChat(m);
+    else if (study.mode === "sum") panel = panelSum(m);
+    el.innerHTML = '<div style="display:grid;gap:14px"><div class="card"><h2>Examen al 100%</h2><p class="muted-s" style="margin:4px 0 12px">Elige el material y un método para estudiar.</p>' +
+      '<label class="fld" style="flex:none"><span>Material</span><select id="s-src">' + opts + "</select></label>" +
+      (study.src === "t" ? '<label class="fld" style="margin-top:10px;flex:none"><span>Texto propio</span><textarea id="s-text" placeholder="Pega tus apuntes aquí, o escribe tarjetas así: pregunta :: respuesta">' + esc(study.text) + "</textarea></label>" : "") +
+      '<p class="muted-s" style="margin-top:10px">' + m.cards.length + " tarjetas · " + m.texto.length + " caracteres de apuntes</p>" + mz + "</div>" +
+      '<div class="modes">' + modes.map(function(x){ return '<button type="button" class="mode" data-act="s-mode" data-mode="' + x[0] + '" aria-pressed="' + (study.mode === x[0]) + '"><b>' + x[1] + "</b><span>" + x[2] + "</span></button>"; }).join("") + "</div>" +
+      '<div class="card panel">' + panel + "</div></div>";
+    var cb = $("#s-chatbox"); if (cb) cb.scrollTop = cb.scrollHeight;
+  }
+
+  function resetStudy(){ study.fc = null; study.quiz = null; study.mem = null; study.out = ""; study.chat = []; }
+
+  async function genCards(){
+    var m = material();
+    if (!sampleFn || study.busy || !m.texto.trim()) return;
+    study.busy = "cards"; renderEstudio(true);
+    try {
+      var arr = await sampleFn.json("Eres un tutor. Crea entre 10 y 16 tarjetas de estudio en español a partir de estos apuntes. Cada tarjeta es una pregunta concreta y una respuesta corta. Responde solo con un arreglo JSON de objetos con este formato: [{\"q\":\"pregunta\",\"a\":\"respuesta\"}]. No inventes datos que no estén en los apuntes.\n\nAPUNTES:\n" + clip(m.texto), { cache: false });
+      var cards = (Array.isArray(arr) ? arr : []).filter(function(c){ return c && c.q && c.a; }).map(function(c){ return { q: String(c.q), a: String(c.a) }; }).slice(0, 30);
+      if (!cards.length) throw { code: "invalid_json" };
+      study.gen[m.k] = cards; study.fc = null; study.mem = null; study.quiz = null;
+      toast("Se crearon " + cards.length + " tarjetas.");
+    } catch (e) { toast(aiErr(e)); }
+    study.busy = ""; renderEstudio(true);
+  }
+
+  async function aiQuiz(){
+    var m = material();
+    if (!sampleFn || study.busy || !m.texto.trim()) return;
+    study.busy = "quiz"; renderEstudio(true);
+    try {
+      var arr = await sampleFn.json("Crea 8 preguntas de opción múltiple en español para un examen, basadas solo en estos apuntes. Cada una con 4 opciones, una sola correcta. Responde solo con un arreglo JSON con este formato: [{\"pregunta\":\"...\",\"opciones\":[\"a\",\"b\",\"c\",\"d\"],\"correcta\":0,\"explicacion\":\"por qué es correcta\"}] donde correcta es el índice (0 a 3) de la opción correcta.\n\nAPUNTES:\n" + clip(m.texto), { cache: false });
+      var qs = (Array.isArray(arr) ? arr : []).filter(function(q){ return q && q.pregunta && Array.isArray(q.opciones) && q.opciones.length >= 2 && Number.isInteger(q.correcta) && q.correcta >= 0 && q.correcta < q.opciones.length; })
+        .map(function(q){ return { pregunta: String(q.pregunta), opciones: q.opciones.map(String), correcta: q.correcta, explicacion: String(q.explicacion || "") }; });
+      if (!qs.length) throw { code: "invalid_json" };
+      study.quiz = { qs: qs, i: 0, sel: null, score: 0 };
+    } catch (e) { toast(aiErr(e)); }
+    study.busy = ""; renderEstudio(true);
+  }
+
+  async function chatSend(text){
+    text = String(text || "").trim();
+    var m = material();
+    if (!sampleFn || !text || study.busy || !m.texto.trim()) return;
+    study.chat.push({ role: "user", content: text });
+    var last = { role: "assistant", content: "" };
+    study.chat.push(last);
+    study.busy = "chat"; renderEstudio(true);
+    var ctl = study.ctl = new AbortController();
+    var rules = "Eres un tutor paciente. Responde en español, corto y claro. Basa tus respuestas en los apuntes de abajo; si algo no está en los apuntes, dilo. Haz preguntas para comprobar que el estudiante entiende y no des todas las respuestas de golpe.\n\nAPUNTES (" + m.titulo + "):\n" + clip(m.texto);
+    var turns = [{ role: "user", content: rules }].concat(study.chat.filter(function(c){ return c !== last && c.content; }));
+    try {
+      var r = await sampleFn(turns, { cache: false, signal: ctl.signal, onText: function(u){
+        last.content = u.text;
+        var b = $("#s-live"); if (b){ b.textContent = u.text; var cb = $("#s-chatbox"); if (cb) cb.scrollTop = cb.scrollHeight; }
+      } });
+      last.content = r.text;
+    } catch (e) {
+      last.content = (e && e.text) || "";
+      if (!e || e.code !== "cancelled") toast(aiErr(e));
+      if (!last.content) study.chat.pop();
+    }
+    study.busy = ""; study.ctl = null; renderEstudio(true);
+  }
+
+  async function summarize(){
+    var m = material();
+    if (!sampleFn || study.busy || !m.texto.trim()) return;
+    study.busy = "sum"; study.out = ""; renderEstudio(true);
+    var ctl = study.ctl = new AbortController();
+    try {
+      var r = await sampleFn("Resume estos apuntes en español para estudiar para un examen. Usa texto plano, sin markdown ni símbolos # o *. Sigue este orden: IDEA CENTRAL (2 frases), PUNTOS CLAVE (viñetas con •), DEFINICIONES Y FÓRMULAS importantes, y 5 PREGUNTAS PROBABLES de examen con su respuesta corta. Usa solo lo que aparece en los apuntes.\n\nAPUNTES (" + m.titulo + "):\n" + clip(m.texto), { cache: false, signal: ctl.signal, onText: function(u){ study.out = u.text; var o = $("#s-out"); if (o) o.textContent = u.text; } });
+      study.out = r.text;
+    } catch (e) {
+      if (e && e.text) study.out = e.text;
+      if (!e || e.code !== "cancelled") toast(aiErr(e));
+    }
+    study.busy = ""; study.ctl = null; renderEstudio(true);
+  }
+
+  async function saveMazo(){
+    var f = study.form, nombre = f.nombre.trim(), cards = parseCards(f.texto);
+    if (!nombre || !cards.length){ toast("Escribe un nombre y al menos una tarjeta con el formato pregunta :: respuesta."); return; }
+    if (editingZ){
+      var z = find("mazos", editingZ);
+      var id = editingZ; editingZ = null;
+      if (z) await put("mazos", id, Object.assign(strip(z), { nombre: nombre, materia: f.materia.trim(), tarjetas: cards }));
+      study.src = "m:" + id;
+    } else {
+      var nid = newId("mazos");
+      await put("mazos", nid, { nombre: nombre, materia: f.materia.trim(), tarjetas: cards, creada: Date.now() });
+      study.src = "m:" + nid;
+    }
+    study.form = { nombre: "", materia: "", texto: "" }; resetStudy(); renderEstudio(true);
+  }
+
+  /* ---------- Render: general ---------- */
+  function renderViews(){
+    var ad = admin();
+    VIEWS.forEach(function(v){ $("#view-" + v).hidden = v !== view; });
+    $("#taskForm").hidden = !ad || (view !== "prioridades" && view !== "calendario");
+    $("#hForm").hidden = !ad;
+    $("#noteForm").hidden = !ad;
+    $("#n-photo").hidden = !(ad && imgOK);
+    Array.prototype.forEach.call(document.querySelectorAll("#tabs button"), function(b){
+      if (b.dataset.tab === view) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
+    });
+  }
+
+  function renderAll(){
+    renderHead();
+    renderTiles();
+    renderViews();
+    var mats = Array.from(new Set(state.tareas.map(function(t){ return t.materia; }).concat(state.horario.map(function(h){ return h.materia; })).filter(Boolean)));
+    $("#dl-materias").innerHTML = mats.map(function(m){ return '<option value="' + esc(m) + '">'; }).join("");
+    if (view === "prioridades") renderPrior();
+    else if (view === "calendario") renderCal();
+    else if (view === "horario") renderHorario();
+    else if (view === "notas") renderNotas();
+    else renderEstudio();
+  }
+
+  /* ---------- Navegación ---------- */
+  function setView(v){
+    view = v;
+    if (!editingT) $("#f-fecha").value = v === "calendario" ? sel : todayISO();
+    renderAll();
+  }
+  function applyHash(){
+    var h = location.hash.slice(1);
+    if (VIEWS.indexOf(h) >= 0 && h !== view) setView(h);
+  }
+  window.addEventListener("hashchange", applyHash);
+
+  /* ---------- Acciones ---------- */
+  function armConfirm(key){
+    confirmDel = key; renderAll();
+    setTimeout(function(){ if (confirmDel === key){ confirmDel = null; renderAll(); } }, 3500);
+  }
+  function endEditT(){
+    editingT = null; $("#f-submit").textContent = "Agregar tarea"; $("#f-cancel").hidden = true;
+    $("#f-titulo").value = ""; $("#f-fecha").value = view === "calendario" ? sel : todayISO();
+  }
+  function endEditN(){
+    editingN = null; $("#n-submit").textContent = "Guardar nota"; $("#n-cancel").hidden = true;
+    $("#n-titulo").value = ""; $("#n-texto").value = "";
+  }
+  function endEditH(){
+    editingH = null; $("#h-submit").textContent = "Agregar clase"; $("#h-cancel").hidden = true;
+    $("#h-materia").value = ""; $("#h-aula").value = "";
+  }
+
+  document.addEventListener("click", async function(e){
+    var b = e.target.closest("[data-act]");
+    if (!b || b.disabled) return;
+    var act = b.dataset.act;
+    var host = b.closest("[data-id]");
+    var id = host ? host.dataset.id : null;
+
+    if (act === "tab"){ view = b.dataset.tab; try { location.hash = view; } catch (x) {} setView(view); }
+    else if (act === "admin-toggle"){ adminOn = !adminOn; try { localStorage.setItem("agenda-admin", adminOn ? "1" : "0"); } catch (x) {} renderAll(); }
+    else if (act === "toggle"){ var t = find("tareas", id); if (t) await patch("tareas", id, { hecha: !t.hecha }); }
+    else if (act === "edit"){
+      var t2 = find("tareas", id); if (!t2) return;
+      editingT = id;
+      $("#f-titulo").value = t2.titulo; $("#f-materia").value = t2.materia || ""; $("#f-fecha").value = t2.fecha;
+      $("#f-submit").textContent = "Guardar cambios"; $("#f-cancel").hidden = false;
+      $("#f-titulo").focus(); $("#taskForm").scrollIntoView({ block: "center" });
+    }
+    else if (act === "cancel-edit") endEditT();
+    else if (act === "del"){ if (confirmDel === id){ confirmDel = null; if (editingT === id) endEditT(); await remove("tareas", id); } else armConfirm(id); }
+    else if (act === "clear-done"){
+      if (confirmDel === "done"){
+        confirmDel = null;
+        var ids = state.tareas.filter(function(t){ return t.hecha; }).map(function(t){ return t.id; });
+        for (var i = 0; i < ids.length; i++) await remove("tareas", ids[i]);
+      } else armConfirm("done");
+    }
+    else if (act === "calprev"){ cal.m--; if (cal.m < 0){ cal.m = 11; cal.y--; } renderAll(); }
+    else if (act === "calnext"){ cal.m++; if (cal.m > 11){ cal.m = 0; cal.y++; } renderAll(); }
+    else if (act === "caltoday"){ var n = new Date(); cal = { y: n.getFullYear(), m: n.getMonth() }; sel = todayISO(); if (!editingT) $("#f-fecha").value = sel; renderAll(); }
+    else if (act === "pickday"){
+      sel = b.dataset.date; var p = parse(sel);
+      if (p.getMonth() !== cal.m || p.getFullYear() !== cal.y) cal = { y: p.getFullYear(), m: p.getMonth() };
+      if (!editingT) $("#f-fecha").value = sel;
+      renderAll();
+    }
+    else if (act === "hedit"){
+      var h = find("horario", id); if (!h) return;
+      editingH = id;
+      $("#h-dia").value = String(h.dia); $("#h-inicio").value = h.inicio; $("#h-fin").value = h.fin; $("#h-materia").value = h.materia; $("#h-aula").value = h.aula || "";
+      $("#h-submit").textContent = "Guardar cambios"; $("#h-cancel").hidden = false;
+      $("#h-materia").focus(); $("#hForm").scrollIntoView({ block: "center" });
+    }
+    else if (act === "cancel-hedit") endEditH();
+    else if (act === "hdel"){ if (confirmDel === id){ confirmDel = null; if (editingH === id) endEditH(); await remove("horario", id); } else armConfirm(id); }
+    else if (act === "nfilter"){ nFilter = b.dataset.ap; renderAll(); }
+    else if (act === "nedit"){
+      var n2 = find("notas", id); if (!n2) return;
+      editingN = id;
+      $("#n-apartado").value = n2.apartado || ""; $("#n-titulo").value = n2.titulo; $("#n-texto").value = n2.texto || "";
+      $("#n-submit").textContent = "Guardar cambios"; $("#n-cancel").hidden = false;
+      $("#n-titulo").focus(); $("#noteForm").scrollIntoView({ block: "center" });
+    }
+    else if (act === "cancel-nedit") endEditN();
+    else if (act === "ndel"){ if (confirmDel === id){ confirmDel = null; if (editingN === id) endEditN(); await remove("notas", id); } else armConfirm(id); }
+
+    /* Examen al 100% */
+    else if (act === "s-mode"){ study.mode = b.dataset.mode; renderEstudio(true); }
+    else if (act === "s-gen") await genCards();
+    else if (act === "s-fc-start" || act === "s-fc-redo"){
+      var m = material();
+      var order = act === "s-fc-redo" && study.fc ? shuf(study.fc.again) : shuf(m.cards.map(function(c, i){ return i; }));
+      study.fc = { order: order, i: 0, flip: false, ok: 0, again: [] }; renderEstudio(true);
+    }
+    else if (act === "s-fc-flip"){ if (study.fc){ study.fc.flip = !study.fc.flip; renderEstudio(true); } }
+    else if (act === "s-fc-know" || act === "s-fc-again"){
+      var f = study.fc; if (!f) return;
+      if (act === "s-fc-know") f.ok++; else f.again.push(f.order[f.i]);
+      f.i++; f.flip = false; renderEstudio(true);
+    }
+    else if (act === "s-qz-local"){ study.quiz = { qs: quizFromCards(material().cards), i: 0, sel: null, score: 0 }; renderEstudio(true); }
+    else if (act === "s-qz-ai") await aiQuiz();
+    else if (act === "s-qz-opt"){
+      var q = study.quiz; if (!q || q.sel !== null) return;
+      q.sel = Number(b.dataset.k);
+      if (q.sel === q.qs[q.i].correcta) q.score++;
+      renderEstudio(true);
+    }
+    else if (act === "s-qz-next"){ if (study.quiz){ study.quiz.i++; study.quiz.sel = null; renderEstudio(true); } }
+    else if (act === "s-qz-restart"){ study.quiz = null; renderEstudio(true); }
+    else if (act === "s-mem-start"){
+      var cs = shuf(material().cards).slice(0, 6);
+      var tiles = [];
+      cs.forEach(function(c, i){ tiles.push({ k: i, side: "q", text: c.q, open: false, done: false }); tiles.push({ k: i, side: "a", text: c.a, open: false, done: false }); });
+      study.mem = { tiles: shuf(tiles), first: null, lock: false, moves: 0, pairs: cs.length }; renderEstudio(true);
+    }
+    else if (act === "s-mem-tile"){
+      var g = study.mem; if (!g || g.lock) return;
+      var i2 = Number(b.dataset.i), tl = g.tiles[i2];
+      if (!tl || tl.open || tl.done) return;
+      tl.open = true;
+      if (g.first === null){ g.first = i2; renderEstudio(true); return; }
+      var t1 = g.tiles[g.first]; g.moves++;
+      if (t1.k === tl.k && t1.side !== tl.side){ t1.done = tl.done = true; t1.open = tl.open = false; g.first = null; renderEstudio(true); }
+      else {
+        g.lock = true; renderEstudio(true);
+        var a1 = g.first; g.first = null;
+        setTimeout(function(){ if (study.mem === g){ g.tiles[a1].open = false; g.tiles[i2].open = false; g.lock = false; renderEstudio(true); } }, 900);
+      }
+    }
+    else if (act === "s-chat-send"){ var inp = $("#s-chat"); if (inp){ var v = inp.value; inp.value = ""; await chatSend(v); } }
+    else if (act === "s-chat-quick") await chatSend(b.dataset.q);
+    else if (act === "s-chat-clear"){ study.chat = []; renderEstudio(true); }
+    else if (act === "s-sum") await summarize();
+    else if (act === "s-stop"){ if (study.ctl) study.ctl.abort(); }
+    else if (act === "s-mz-save") await saveMazo();
+    else if (act === "s-mz-cancel"){ editingZ = null; study.form = { nombre: "", materia: "", texto: "" }; renderEstudio(true); }
+    else if (act === "s-mz-edit"){
+      var mm = material(); if (!mm.mazo) return;
+      editingZ = mm.mazo.id; study.form = { nombre: mm.mazo.nombre, materia: mm.mazo.materia || "", texto: cardsText(mm.mazo.tarjetas) }; study.mzOpen = true; renderEstudio(true);
+    }
+    else if (act === "s-mz-del"){
+      var md = material(); if (!md.mazo) return;
+      var key = "mz:" + md.mazo.id;
+      if (confirmDel === key){ confirmDel = null; study.src = "t"; resetStudy(); await remove("mazos", md.mazo.id); renderEstudio(true); } else armConfirm(key);
+    }
+    else if (act === "s-mz-fromgen"){
+      var mg = material(); var gc = study.gen[mg.k]; if (!gc || !gc.length) return;
+      var gid = newId("mazos");
+      await put("mazos", gid, { nombre: mg.titulo, materia: "", tarjetas: gc, creada: Date.now() });
+      study.src = "m:" + gid; resetStudy(); renderEstudio(true);
+    }
+  });
+
+  document.addEventListener("change", function(e){
+    if (e.target.id === "s-src"){ study.src = e.target.value; resetStudy(); renderEstudio(true); }
+  });
+  document.addEventListener("input", function(e){
+    var t = e.target;
+    if (t.id === "s-text"){ study.text = t.value; delete study.gen.t; study.fc = null; study.quiz = null; study.mem = null; }
+    else if (t.dataset && t.dataset.f){ study.form[t.dataset.f] = t.value; }
+  });
+  document.addEventListener("keydown", function(e){
+    if (e.target.id === "s-chat" && e.key === "Enter"){ e.preventDefault(); var v = e.target.value; e.target.value = ""; chatSend(v); }
+  });
+  document.addEventListener("toggle", function(e){ if (e.target.id === "s-mz") study.mzOpen = e.target.open; }, true);
+
+  $("#taskForm").addEventListener("submit", async function(e){
+    e.preventDefault();
+    var titulo = $("#f-titulo").value.trim(), fecha = $("#f-fecha").value, materia = $("#f-materia").value.trim();
+    if (!titulo || !fecha) return;
+    if (editingT){
+      var t = find("tareas", editingT);
+      if (t){ var id = editingT; endEditT(); await put("tareas", id, Object.assign(strip(t), { titulo: titulo, materia: materia, fecha: fecha })); }
+      else endEditT();
+    } else {
+      var nid = newId("tareas");
+      $("#f-titulo").value = "";
+      await put("tareas", nid, { titulo: titulo, materia: materia, fecha: fecha, hecha: false, creada: Date.now() });
+      $("#f-titulo").focus();
+    }
+  });
+
+  $("#hForm").addEventListener("submit", async function(e){
+    e.preventDefault();
+    var data = { dia: Number($("#h-dia").value), inicio: $("#h-inicio").value, fin: $("#h-fin").value, materia: $("#h-materia").value.trim(), aula: $("#h-aula").value.trim() };
+    if (!data.materia || !data.inicio || !data.fin) return;
+    if (mins(data.fin) <= mins(data.inicio)){ toast("La hora final debe ser después de la inicial."); return; }
+    if (editingH){
+      var h = find("horario", editingH);
+      var id = editingH; endEditH();
+      await put("horario", id, Object.assign(h ? strip(h) : {}, data));
+    } else {
+      await put("horario", newId("horario"), data);
+      $("#h-materia").value = ""; $("#h-aula").value = "";
+    }
+  });
+
+  $("#noteForm").addEventListener("submit", async function(e){
+    e.preventDefault();
+    var titulo = $("#n-titulo").value.trim(), texto = $("#n-texto").value.trim();
+    var apartado = $("#n-apartado").value.trim() || "General";
+    if (!titulo) return;
+    var data = { titulo: titulo, texto: texto, apartado: apartado, actualizada: Date.now() };
+    if (editingN){
+      var n = find("notas", editingN);
+      var id = editingN; endEditN();
+      await put("notas", id, Object.assign(n ? strip(n) : {}, data));
+    } else {
+      endEditN();
+      await put("notas", newId("notas"), data);
+    }
+    nFilter = apartado;
+    renderAll();
+  });
+
+  $("#n-foto").addEventListener("change", async function(){
+    var f = this.files && this.files[0];
+    this.value = "";
+    var st = $("#n-foto-st");
+    if (!f || !sampleFn) return;
+    st.textContent = "Leyendo la foto…";
+    try {
+      var r = await sampleFn("Esta es una foto de una página de un cuaderno de clases. Transcribe su contenido en español como texto limpio y ordenado, con títulos y viñetas simples (sin markdown). Si algo no se lee, escribe [ilegible]. No inventes nada.", { images: f, cache: false });
+      $("#n-texto").value = r.text.slice(0, 6000);
+      if (!$("#n-titulo").value) $("#n-titulo").value = "Apuntes del cuaderno";
+      st.textContent = "Listo. Revisa el texto y guarda la nota.";
+    } catch (err) { st.textContent = aiErr(err); }
+  });
+
+  /* ---------- Arranque ---------- */
+  function startLocal(){
+    lsLoad(); loading = false; status = "Las tareas se guardan solo en este navegador.";
+    syncLocal();
+  }
+  async function init(){
+    $("#f-fecha").value = todayISO();
+    try { adminOn = localStorage.getItem("agenda-admin") !== "0"; } catch (e) {}
+    applyHash();
+    renderAll();
+    var use = window.claude && window.claude.use ? function(n){ return window.claude.use(n); } : function(){ return Promise.resolve(null); };
+    var d = null, userNs = null;
+    try { d = await use("db"); } catch (e) { d = null; }
+    try { userNs = await use("user"); } catch (e) { userNs = null; }
+    try { sampleFn = await use("sample"); } catch (e) { sampleFn = null; }
+    if (userNs){ try { canAdmin = !!(await userNs.canEdit()); } catch (e) { canAdmin = true; } }
+    if (sampleFn){ try { var lim = await sampleFn.limits(); imgOK = !!(lim && lim.images); } catch (e) { imgOK = false; } }
+    if (!d){ startLocal(); return; }
+    db = d;
+    if (!canAdmin) status = "Solo lectura: la agenda la edita quien la administra.";
+    var got = {};
+    var timer = setTimeout(function(){
+      if (loading){ status = "No se pudo conectar todavía. Lo que ves puede estar desactualizado."; renderHead(); }
+    }, 10000);
+    COLS.forEach(function(col){
+      db.collection(col).onSnapshot(function(snap){
+        state[col] = snap.docs.map(function(x){ return Object.assign({ id: x.id }, x.data()); });
+        if (!snap.metadata.fromCache){
+          got[col] = true;
+          if (COLS.every(function(c){ return got[c]; })){ loading = false; clearTimeout(timer); status = canAdmin ? "Tu agenda se guarda automáticamente." : "Solo lectura: la agenda la edita quien la administra."; }
+        }
+        renderAll();
+      }, function(err){
+        loading = false; clearTimeout(timer);
+        status = "No se pudo leer la agenda (" + (err && err.code ? err.code : "error") + ").";
+        renderAll();
+      });
+    });
+    renderAll();
+  }
+  init();
+})();
+</script>
+
+</body></html>
